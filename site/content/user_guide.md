@@ -217,34 +217,37 @@ references.
 
 ### Returning and handling errors
 
-If you wish to return an error to the caller of a command, `RunE` can be used.
+Use `RunE` when a command can fail. Cobra returns the error from `Execute`,
+and your application decides which exit status to use.
 
 ```go
-package cmd
-
-import (
-  "fmt"
-
-  "github.com/spf13/cobra"
-)
-
-func init() {
-  rootCmd.AddCommand(tryCmd)
-}
-
 var tryCmd = &cobra.Command{
   Use:   "try",
   Short: "Try and possibly fail at something",
   RunE: func(cmd *cobra.Command, args []string) error {
-    if err := someFunc(); err != nil {
-	return err
-    }
-    return nil
+    return someFunc()
   },
 }
 ```
 
-The error can then be caught at the execute function call.
+Check the error at the program entry point:
+
+```go
+func main() {
+  if err := rootCmd.Execute(); err != nil {
+    os.Exit(1)
+  }
+}
+```
+
+By default, Cobra prints the error and the command's usage. If a command
+fails after it starts running, you can set `cmd.SilenceUsage = true` in
+its `RunE` before returning the error. This keeps usage available for
+errors Cobra detects before `RunE`, such as an unknown flag.
+
+A `RunE` error skips the post-run hooks, including `PersistentPostRun` and
+the `E` variants. Use `defer` inside `RunE` for resources that must be
+released on both success and failure.
 
 ## Working with Flags
 
